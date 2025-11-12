@@ -1,11 +1,8 @@
 using System;
-using System.Collections.Generic;
-using System.Runtime.Remoting.Messaging;
 using Manhole.Internal.Converters;
 using Manhole.Internal.InterApp;
 using Manhole.Internal.InterApp.Messages;
 using Manhole.Internal.Models;
-using Newtonsoft.Json;
 using Skyline.DataMiner.Automation;
 using Skyline.DataMiner.Core.InterAppCalls.Common.CallBulk;
 using Skyline.DataMiner.Net.Apps.UserDefinableApis;
@@ -36,7 +33,7 @@ namespace Manhole
 				var method = requestData.RequestMethod;
 				var route = requestData.Route;
 				var body = requestData.RawBody;
-
+				
 				// Validate request method
 				if (method != RequestMethod.Post)
 				{
@@ -60,6 +57,8 @@ namespace Manhole
 
 				EM320 receivedMessage = SecureNewtonsoftDeserialization.DeserializeObject<EM320>(body);
 				ManholeDeviceMessage messageToElement = Mapping.EM320Decoder(receivedMessage);
+
+				engine.Log($"User Defined API|Received device update for DevUI: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
 
 				//Forward device update to element manager
 				FowardDeviceUpdate(engine, messageToElement);

@@ -38,8 +38,6 @@
 
 		public ManholeDeviceMessage EM320Decoder(EM320 messageReceived)
 		{
-			// Assuming some logic to decode the message and create a ManholeDeviceMessage
-			// This is a placeholder implementation
 			if (messageReceived == null)
 			{
 				throw new ArgumentNullException(nameof(messageReceived));
@@ -76,13 +74,13 @@
 			{
 				throw new ArgumentException("Invalid payload hex string.", nameof(payloadHex));
 			}
-			// Decode battery level (example: first two characters)
-			payloadValues.Battery = Convert.ToInt32(payloadHex.Substring(5, 2), 16);
-			// Decode angles (example: next six characters)
-			payloadValues.AngleX = ConvertHexToSignedInt(payloadHex.Substring(11, 4), out sThresholdX);
-			payloadValues.AngleY = ConvertHexToSignedInt(payloadHex.Substring(15, 4), out sThresholdY);
-			payloadValues.AngleZ = ConvertHexToSignedInt(payloadHex.Substring(19, 4), out sThresholdZ);
-			// Decode thresholds (example: last four characters)
+			
+			payloadValues.Battery = Convert.ToInt32(payloadHex.Substring(4, 2), 16);
+			
+			payloadValues.AngleX = ConvertHexToSignedInt(payloadHex.Substring(10, 4), out sThresholdX);
+			payloadValues.AngleY = ConvertHexToSignedInt(payloadHex.Substring(14, 4), out sThresholdY);
+			payloadValues.AngleZ = ConvertHexToSignedInt(payloadHex.Substring(18, 4), out sThresholdZ);
+			
 			payloadValues.ThresholdX = sThresholdX;
 			payloadValues.ThresholdY = sThresholdY;
 			payloadValues.ThresholdZ = sThresholdZ;

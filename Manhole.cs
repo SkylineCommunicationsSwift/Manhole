@@ -16,8 +16,7 @@ namespace Manhole
 	/// </summary>
 	public class Script
 	{
-
-		private static readonly EM320Mapping Mapping = new EM320Mapping();
+		ManholeDeviceMessage messageToElement = new ManholeDeviceMessage();
 		/// <summary>
 		/// The API trigger.
 		/// </summary>
@@ -33,7 +32,10 @@ namespace Manhole
 				var method = requestData.RequestMethod;
 				var route = requestData.Route;
 				var body = requestData.RawBody;
-				
+				engine.Log("Route is:" + route);
+				engine.Log("Body is:"+body);
+				engine.Log("others is:" + requestData.Parameters);
+				engine.Log("others is:" + requestData.Context);
 				// Validate request method
 				if (method != RequestMethod.Post)
 				{
@@ -55,19 +57,34 @@ namespace Manhole
 					};
 				}
 
-				EM320 receivedMessage = SecureNewtonsoftDeserialization.DeserializeObject<EM320>(body);
-				ManholeDeviceMessage messageToElement = Mapping.EM320Decoder(receivedMessage);
+				Updates receivedMessage = SecureNewtonsoftDeserialization.DeserializeObject<Updates>(body);
 
-				engine.Log($"User Defined API|Received device update for DevUI: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
+				if (receivedMessage.DevEUIUplink.CustomerData.Name.Contains("EM32"))
+				{
+					EM320Mapping mapping = new EM320Mapping();
+					messageToElement = mapping.EM320Decoder(receivedMessage);
+					engine.Log($"User Defined API|Received device update for DevUI: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
+
+				}
+				else
+				{
+					IOTProMapping mapping = new IOTProMapping();
+					messageToElement = mapping.IoTProDecoder(receivedMessage);
+					engine.Log($"User Defined API|Received device update for IoTProDecoder: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
+
+				}
+
+
+
 
 				//Forward device update to element manager
 				FowardDeviceUpdate(engine, messageToElement);
 
 				return new ApiTriggerOutput
-				{
-					ResponseBody = $"Received {method} request for route: '{route}' with body: '{body}'",
-					ResponseCode = (int)StatusCode.Ok,
-				};
+					{
+						ResponseBody = $"Received {method} request for route: '{route}' with body: '{body}'",
+						ResponseCode = (int)StatusCode.Ok,
+					};
 			}
 			catch (Exception ex)
 			{

@@ -36,25 +36,25 @@
 			public string ThresholdZ { get; set; }
 		}
 
-		public ManholeDeviceMessage EM320Decoder(EM320 messageReceived)
+		public ManholeDeviceMessage EM320Decoder(Updates messageReceived)
 		{
 			if (messageReceived == null)
 			{
 				throw new ArgumentNullException(nameof(messageReceived));
 			}
 
-			PayloadMilesightValues devicePayload = DecodePayload(messageReceived.Payload.DevEUIUplink.PayloadHex);
+			PayloadMilesightValues devicePayload = DecodePayload(messageReceived.DevEUIUplink.PayloadHex);
 
 			var deviceMessage = new ManholeDeviceMessage
 			{
-				Name = messageReceived.Payload.DevEUIUplink.CustomerData.Name,
-				DevUI = messageReceived.Payload.DevEUIUplink.DevEUI,
+				Name = messageReceived.DevEUIUplink.CustomerData.Name,
+				DevUI = messageReceived.DevEUIUplink.DevEUI,
 				Manufacturer = "Milesight",
 				Battery = devicePayload.Battery,
-				LastUplink = messageReceived.Payload.DevEUIUplink.Time,
-				RSSI = messageReceived.Payload.DevEUIUplink.LrrRSSI,
-				SNR = messageReceived.Payload.DevEUIUplink.LrrSNR,
-				ESP = messageReceived.Payload.DevEUIUplink.LrrESP,
+				LastUplink = messageReceived.DevEUIUplink.Time,
+				RSSI = messageReceived.DevEUIUplink.LrrRSSI,
+				SNR = messageReceived.DevEUIUplink.LrrSNR,
+				ESP = messageReceived.DevEUIUplink.LrrESP,
 				XPosition = devicePayload.AngleX,
 				YPosition = devicePayload.AngleY,
 				ZPosition = devicePayload.AngleZ,

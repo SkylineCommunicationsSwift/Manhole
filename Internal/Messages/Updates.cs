@@ -133,6 +133,9 @@
 
 		[JsonProperty("PayloadEncryption")]
 		public int PayloadEncryption { get; set; }
+
+		[JsonProperty("Payload")]
+		public PayloadEventsContainer Payload { get; set; }
 	}
 
 	public sealed class LrrsContainerPayload
@@ -237,5 +240,24 @@
 		public string Ver { get; set; }
 	}
 
+	public sealed class PayloadEventsContainer
+	{
+		[JsonProperty("events")]
+		public List<PayloadEventItem> Events { get; set; } = new List<PayloadEventItem>();
+	}
+
+	public sealed class PayloadEventItem
+	{
+		// UNIX timestamp (seconds). Use long to be safe.
+		[JsonProperty("timestamp")]
+		public long Timestamp { get; set; }
+
+		// Optional fields per item.
+		[JsonProperty("status")]
+		public string Status { get; set; }
+
+		[JsonProperty("battery")]
+		public int? Battery { get; set; }
+	}
 
 }

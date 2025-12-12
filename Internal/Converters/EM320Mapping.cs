@@ -52,6 +52,7 @@
 				Manufacturer = "Milesight",
 				Battery = devicePayload.Battery,
 				LastUplink = messageReceived.DevEUIUplink.Time,
+				DeviceEventTime = messageReceived.DevEUIUplink.Time,
 				RSSI = messageReceived.DevEUIUplink.LrrRSSI,
 				SNR = messageReceived.DevEUIUplink.LrrSNR,
 				ESP = messageReceived.DevEUIUplink.LrrESP,

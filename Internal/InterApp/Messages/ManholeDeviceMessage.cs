@@ -21,6 +21,9 @@
 		[JsonProperty("Last Uplink")]
 		public DateTime LastUplink { get; set; }
 
+		[JsonProperty("Device Event Time")]
+		public DateTime DeviceEventTime { get; set; }
+
 		[JsonProperty("RSSI")]
 		public double RSSI { get; set; }
 

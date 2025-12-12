@@ -41,9 +41,11 @@
 			public List<IoTProEvent> Events { get; } = new List<IoTProEvent>();
 		}
 
-		public ManholeDeviceMessage IoTProDecoder(Updates messageReceived)
+		public List<ManholeDeviceMessage> IoTProDecoder(Updates messageReceived)
 		{
 			if (messageReceived == null) throw new ArgumentNullException(nameof(messageReceived));
+
+			List<ManholeDeviceMessage> deviceMessages = new List<ManholeDeviceMessage>();
 			var uplink = messageReceived.DevEUIUplink ?? throw new ArgumentException("Missing DevEUIUplink", nameof(messageReceived));
 
 			var decoded = DecodePayloadMultiEvent(uplink.PayloadHex);
@@ -52,25 +54,27 @@
 				throw new ArgumentException("No events decoded from payload.", nameof(messageReceived));
 			}
 
-			// Use last (most recent) event.
-			var latest = decoded.Events[decoded.Events.Count - 1];
-
-			var deviceMessage = new ManholeDeviceMessage
+			foreach (var ev in decoded.Events)
 			{
-				Name = uplink.CustomerData?.Name,
-				DevUI = uplink.DevEUI,
-				Manufacturer = "Malta",
-				Battery = latest.VoltageMv.HasValue ? ConvertMillivoltsToPercent(latest.VoltageMv.Value) : 0.0,
-				LastUplink = uplink.Time,
-				RSSI = uplink.LrrRSSI,
-				SNR = uplink.LrrSNR,
-				ESP = uplink.LrrESP,
-				XPosition = latest.TiltX,
-				YPosition = latest.TiltY,
-				ZPosition = latest.TiltZ
-			};
+				var deviceMessage = new ManholeDeviceMessage
+				{
+					Name = uplink.CustomerData?.Name,
+					DevUI = uplink.DevEUI,
+					Manufacturer = "Malta",
+					Battery = ev.VoltageMv.HasValue ? ConvertMillivoltsToPercent(ev.VoltageMv.Value) : 0.0,
+					LastUplink = uplink.Time,
+					DeviceEventTime = ev.Time,
+					RSSI = uplink.LrrRSSI,
+					SNR = uplink.LrrSNR,
+					ESP = uplink.LrrESP,
+					XPosition = ev.TiltX,
+					YPosition = ev.TiltY,
+					ZPosition = ev.TiltZ,
+				};
+				deviceMessages.Add(deviceMessage);
+			}
 
-			return deviceMessage;
+			return deviceMessages;
 		}
 
 		public IoTProDecodedPayload DecodePayloadMultiEvent(string payloadHex)
@@ -175,13 +179,15 @@
 
 		private static double ConvertMillivoltsToPercent(ushort mv)
 		{
-			// Simple linear approximation; adjust as needed.
-			// Example: assume 3000 mV (0%) to 4200 mV (100%).
-			const double min = 3000.0;
-			const double max = 4200.0;
-			if (mv <= min) return 0.0;
-			if (mv >= max) return 100.0;
-			return (mv - min) * 100.0 / (max - min);
+			// Piecewise estimation:
+			// <= 3100 mV : 0%
+			// <= 3550 mV : 10%
+			// <  3590 mV : 50%
+			// >= 3590 mV : 100% (assumed upper bucket)
+			if (mv <= 3100) return 0.0;
+			if (mv <= 3550) return 10.0;
+			if (mv < 3590) return 50.0;
+			return 100.0;
 		}
 	}
 }

@@ -1,13 +1,16 @@
 using System;
+using System.Collections.Generic;
 using Manhole.Internal.Converters;
 using Manhole.Internal.InterApp;
 using Manhole.Internal.InterApp.Messages;
 using Manhole.Internal.Models;
 using Skyline.DataMiner.Automation;
+using Skyline.DataMiner.Core.DataMinerSystem.Common.Selectors;
 using Skyline.DataMiner.Core.InterAppCalls.Common.CallBulk;
 using Skyline.DataMiner.Net.Apps.UserDefinableApis;
 using Skyline.DataMiner.Net.Apps.UserDefinableApis.Actions;
 using Skyline.DataMiner.Utils.SecureCoding.SecureSerialization.Json.Newtonsoft;
+using Element = Skyline.DataMiner.Automation.Element;
 
 namespace Manhole
 {
@@ -16,7 +19,7 @@ namespace Manhole
 	/// </summary>
 	public class Script
 	{
-		ManholeDeviceMessage messageToElement = new ManholeDeviceMessage();
+		
 		/// <summary>
 		/// The API trigger.
 		/// </summary>
@@ -32,7 +35,7 @@ namespace Manhole
 				var method = requestData.RequestMethod;
 				var route = requestData.Route;
 				var body = requestData.RawBody;
-				engine.Log("Route is:" + route);
+				
 				engine.Log("Body is:"+body);
 				engine.Log("others is:" + requestData.Parameters);
 				engine.Log("others is:" + requestData.Context);
@@ -58,27 +61,26 @@ namespace Manhole
 				}
 
 				Updates receivedMessage = SecureNewtonsoftDeserialization.DeserializeObject<Updates>(body);
+				List<ManholeDeviceMessage> outgoingMessages;
 
 				if (receivedMessage.DevEUIUplink.CustomerData.Name.Contains("EM32"))
 				{
 					EM320Mapping mapping = new EM320Mapping();
-					messageToElement = mapping.EM320Decoder(receivedMessage);
-					engine.Log($"User Defined API|Received device update for DevUI: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
-
+					var single = mapping.EM320Decoder(receivedMessage);
+					outgoingMessages = new List<ManholeDeviceMessage> { single };
+					
 				}
 				else
 				{
-					IOTProMapping mapping = new IOTProMapping();
-					messageToElement = mapping.IoTProDecoder(receivedMessage);
-					engine.Log($"User Defined API|Received device update for IoTProDecoder: {messageToElement.DevUI}, Battery: {messageToElement.Battery}, Last Uplink: {messageToElement.LastUplink}, X: {messageToElement.XPosition}, Y: {messageToElement.YPosition}, Z: {messageToElement.ZPosition}");
-
+					IOTProNewMapping mapping = new IOTProNewMapping();
+					outgoingMessages = mapping.IoTProDecoder(engine, receivedMessage);					
 				}
 
 
 
 
 				//Forward device update to element manager
-				FowardDeviceUpdate(engine, messageToElement);
+				FowardDeviceUpdate(engine, outgoingMessages);
 
 				return new ApiTriggerOutput
 					{
@@ -99,12 +101,17 @@ namespace Manhole
 
 		}
 
-		private static void FowardDeviceUpdate(IEngine engine, ManholeDeviceMessage deviceMessage)
+		private static void FowardDeviceUpdate(IEngine engine, IEnumerable<ManholeDeviceMessage> deviceMessages)
 		{
+			
 			Element deviceElementManager = engine.FindElement("Manhole Devices");
 			IInterAppCall interAppCall = InterAppCallFactory.CreateNew();
-
-			interAppCall.Messages.Add(deviceMessage);
+			foreach (var msg in deviceMessages)
+			{
+				engine.Log($"User Defined API|Received device update for DevUI: {msg.DevUI}, Battery: {msg.Battery}, Last Uplink: {msg.LastUplink}, Last event: {msg.DeviceEventTime}, X: {msg.XPosition}, Y: {msg.YPosition}, Z: {msg.ZPosition}");
+				interAppCall.Messages.Add(msg);
+			}
+			
 			interAppCall.Send(engine.GetUserConnection(), deviceElementManager.DmaId, deviceElementManager.ElementId, 9000000, InterAppHelper.KnownTypes);
 		}
 
